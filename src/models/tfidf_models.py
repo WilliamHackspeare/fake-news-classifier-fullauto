@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import LabelEncoder
 from sklearn.svm import LinearSVC
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.calibration import CalibratedClassifierCV
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 CLASSIFIERS = {
     "logistic_regression": lambda: LogisticRegression(
-        max_iter=1000, C=1.0, solver="lbfgs", multi_class="multinomial"
+        max_iter=1000, C=1.0, solver="lbfgs"
     ),
     "svm": lambda: CalibratedClassifierCV(LinearSVC(max_iter=2000, C=1.0)),
     "random_forest": lambda: RandomForestClassifier(
@@ -50,6 +51,7 @@ class TfidfClassifier(BaseClassifier):
             strip_accents="unicode",
         )
         self.classifier = CLASSIFIERS[classifier_type]()
+        self._label_encoder = LabelEncoder() if classifier_type == "xgboost" else None
         self._is_trained = False
 
     @property
@@ -59,12 +61,14 @@ class TfidfClassifier(BaseClassifier):
     def train(self, texts: list[str], labels: list[str], val_texts=None, val_labels=None):
         logger.info(f"Training {self.name} on {len(texts)} samples")
         X = self.vectorizer.fit_transform(texts)
-        self.classifier.fit(X, labels)
+        y = self._label_encoder.fit_transform(labels) if self._label_encoder else labels
+        self.classifier.fit(X, y)
         self._is_trained = True
 
         if val_texts and val_labels:
             X_val = self.vectorizer.transform(val_texts)
-            val_score = self.classifier.score(X_val, val_labels)
+            y_val = self._label_encoder.transform(val_labels) if self._label_encoder else val_labels
+            val_score = self.classifier.score(X_val, y_val)
             logger.info(f"Validation accuracy: {val_score:.4f}")
 
     def predict(self, texts: list[str]) -> list[dict]:
@@ -72,7 +76,12 @@ class TfidfClassifier(BaseClassifier):
             raise RuntimeError("Model not trained. Call train() or load() first.")
 
         X = self.vectorizer.transform(texts)
-        predictions = self.classifier.predict(X)
+        raw_predictions = self.classifier.predict(X)
+        predictions = (
+            self._label_encoder.inverse_transform(raw_predictions)
+            if self._label_encoder
+            else raw_predictions
+        )
 
         # Get probabilities if available
         if hasattr(self.classifier, "predict_proba"):
@@ -93,6 +102,9 @@ class TfidfClassifier(BaseClassifier):
             pickle.dump(self.vectorizer, f)
         with open(save_path / f"{self.name}_classifier.pkl", "wb") as f:
             pickle.dump(self.classifier, f)
+        if self._label_encoder:
+            with open(save_path / f"{self.name}_label_encoder.pkl", "wb") as f:
+                pickle.dump(self._label_encoder, f)
         logger.info(f"Saved {self.name} to {save_path}")
 
     def load(self, path: str):
@@ -101,6 +113,10 @@ class TfidfClassifier(BaseClassifier):
             self.vectorizer = pickle.load(f)
         with open(load_path / f"{self.name}_classifier.pkl", "rb") as f:
             self.classifier = pickle.load(f)
+        le_path = load_path / f"{self.name}_label_encoder.pkl"
+        if le_path.exists():
+            with open(le_path, "rb") as f:
+                self._label_encoder = pickle.load(f)
         self._is_trained = True
         logger.info(f"Loaded {self.name} from {load_path}")
 

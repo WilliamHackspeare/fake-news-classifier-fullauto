@@ -11,24 +11,25 @@ from src.scrapers.base import BaseScraper
 logger = logging.getLogger(__name__)
 
 # FullFact uses more nuanced verdicts; map to our scale
-RATING_MAP = {
-    "correct": Rating.TRUE,
-    "this is correct": Rating.TRUE,
-    "accurate": Rating.TRUE,
-    "this is accurate": Rating.TRUE,
-    "mostly correct": Rating.MOSTLY_TRUE,
-    "partly correct": Rating.MIXED,
-    "this needs context": Rating.MIXED,
-    "needs context": Rating.MIXED,
-    "misleading": Rating.MOSTLY_FALSE,
-    "this is misleading": Rating.MOSTLY_FALSE,
-    "incorrect": Rating.FALSE,
-    "this is incorrect": Rating.FALSE,
-    "this is wrong": Rating.FALSE,
-    "this is false": Rating.FALSE,
-    "false": Rating.FALSE,
-    "unsubstantiated": Rating.MIXED,
-}
+# Ordered from most specific to least specific for substring matching
+RATING_MAP = [
+    ("this is incorrect", Rating.FALSE),
+    ("this is wrong", Rating.FALSE),
+    ("this is false", Rating.FALSE),
+    ("this is misleading", Rating.MOSTLY_FALSE),
+    ("this needs context", Rating.MIXED),
+    ("this is accurate", Rating.TRUE),
+    ("this is correct", Rating.TRUE),
+    ("mostly correct", Rating.MOSTLY_TRUE),
+    ("partly correct", Rating.MIXED),
+    ("unsubstantiated", Rating.MIXED),
+    ("needs context", Rating.MIXED),
+    ("misleading", Rating.MOSTLY_FALSE),
+    ("incorrect", Rating.FALSE),
+    ("false", Rating.FALSE),
+    ("accurate", Rating.TRUE),
+    ("correct", Rating.TRUE),
+]
 
 
 class FullFactScraper(BaseScraper):
@@ -122,11 +123,11 @@ class FullFactScraper(BaseScraper):
 
     def normalize_rating(self, original_rating: str) -> Rating | None:
         cleaned = original_rating.strip().lower()
-        # Try exact match
-        if cleaned in RATING_MAP:
-            return RATING_MAP[cleaned]
-        # Try substring matching for longer verdicts
-        for key, rating in RATING_MAP.items():
+        # Try exact match first, then substring (list is ordered most-specific-first)
+        for key, rating in RATING_MAP:
+            if cleaned == key:
+                return rating
+        for key, rating in RATING_MAP:
             if key in cleaned:
                 return rating
         return None
