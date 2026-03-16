@@ -1,0 +1,34 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Data files (large, generated)
+data/raw/
+data/processed/
+data/models/
+data/ratings/
+data/*.db
+data/llm_cache.json
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Environment
+.env
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Daily briefings
+daily-briefings/

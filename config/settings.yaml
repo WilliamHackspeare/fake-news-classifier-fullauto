@@ -1,0 +1,60 @@
+# Fake News Classifier Configuration
+
+scraping:
+  default_delay: 2.0          # seconds between requests
+  max_retries: 3
+  retry_backoff: 2.0          # exponential backoff multiplier
+  timeout: 30                 # request timeout in seconds
+  user_agents:
+    - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+    - "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+
+database:
+  path: "data/fake_news.db"
+
+api_keys:
+  anthropic: "${ANTHROPIC_API_KEY}"   # Set via environment variable
+
+models:
+  tfidf:
+    max_features: 50000
+    ngram_range: [1, 3]
+    classifiers:
+      - logistic_regression
+      - svm
+      - random_forest
+      - xgboost
+
+  transformer:
+    model_name: "distilbert-base-uncased"
+    max_length: 512
+    batch_size: 16
+    epochs: 5
+    learning_rate: 2.0e-5
+    early_stopping_patience: 2
+
+  llm:
+    model: "claude-sonnet-4-20250514"
+    max_tokens: 500
+    temperature: 0.0
+    batch_size: 10
+    cache_responses: true
+    cache_path: "data/llm_cache.json"
+
+evaluation:
+  test_size: 0.15
+  val_size: 0.15
+  random_seed: 42
+
+news_scraping:
+  outlets:
+    - reuters
+    - bbc
+    - foxnews
+  lookback_days: 30
+  max_articles_per_outlet: 100
+
+rating:
+  confidence_threshold: 0.7
+  output_format: "csv"     # csv or json
