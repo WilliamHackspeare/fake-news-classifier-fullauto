@@ -55,14 +55,13 @@ class SnopesScraper(BaseScraper):
                     if full_url not in urls:
                         urls.append(full_url)
 
-            # Alternative selector if the above doesn't match
-            if not urls:
-                for link in soup.find_all("a", href=True):
-                    href = link["href"]
-                    if "/fact-check/" in href and href != listing_url:
-                        full_url = href if href.startswith("http") else f"{self.base_url}{href}"
-                        if full_url not in urls and "pagenum" not in full_url:
-                            urls.append(full_url)
+            # Alternative selector: any fact-check link
+            for link in soup.find_all("a", href=True):
+                href = link["href"]
+                if "/fact-check/" in href and href != listing_url and href != f"{self.base_url}/fact-check/":
+                    full_url = href if href.startswith("http") else f"{self.base_url}{href}"
+                    if full_url not in urls and "pagenum" not in full_url:
+                        urls.append(full_url)
 
         return urls
 
@@ -72,11 +71,18 @@ class SnopesScraper(BaseScraper):
             claim_el = soup.select_one(".claim_cont, .claim-text, [class*='claim']")
             claim_text = claim_el.get_text(strip=True) if claim_el else ""
 
-            # Extract rating
-            rating_el = soup.select_one(
-                ".rating_title_wrap, .rating-label, [class*='rating']"
-            )
-            original_rating = rating_el.get_text(strip=True).lower() if rating_el else ""
+            # Extract rating - get text from rating_title_wrap, strip "About this rating"
+            original_rating = ""
+            rating_el = soup.select_one(".rating_title_wrap")
+            if rating_el:
+                raw = rating_el.get_text(strip=True)
+                # Remove "About this rating" suffix
+                raw = raw.replace("About this rating", "").strip()
+                original_rating = raw.lower()
+            if not original_rating:
+                rating_el = soup.select_one(".rating-label, [class*='rating_title']")
+                if rating_el:
+                    original_rating = rating_el.get_text(strip=True).lower()
 
             # Extract article body
             body_el = soup.select_one(

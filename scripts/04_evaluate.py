@@ -39,7 +39,7 @@ def main():
     model_dir = Path(args.model_dir)
 
     # Load test set
-    test = pd.read_parquet(data_dir / "test.parquet")
+    test = pd.read_csv(data_dir / "test.csv")
     test_texts = test["text"].tolist()
     test_labels = test[args.label_col].tolist()
     logger.info(f"Test set: {len(test_texts)} samples")

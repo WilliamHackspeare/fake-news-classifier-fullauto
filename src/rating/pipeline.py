@@ -52,8 +52,10 @@ def rate_articles(
             skipped += 1
             continue
 
+        # Map binary labels to Rating enum
+        binary_map = {"reliable": Rating.TRUE, "unreliable": Rating.FALSE}
         try:
-            rating = Rating(label)
+            rating = binary_map.get(label) or Rating(label)
         except ValueError:
             logger.warning(f"Unknown rating '{label}' for article {article_id}")
             skipped += 1

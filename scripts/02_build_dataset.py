@@ -75,9 +75,9 @@ def main():
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    train.to_parquet(output_dir / "train.parquet", index=False)
-    val.to_parquet(output_dir / "val.parquet", index=False)
-    test.to_parquet(output_dir / "test.parquet", index=False)
+    train.to_csv(output_dir / "train.csv", index=False)
+    val.to_csv(output_dir / "val.csv", index=False)
+    test.to_csv(output_dir / "test.csv", index=False)
     logger.info(f"Splits saved to {output_dir}/")
 
 

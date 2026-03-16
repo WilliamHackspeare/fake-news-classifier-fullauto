@@ -26,9 +26,11 @@ class BaseNewsScraper(ABC):
         timeout: int = 30,
         user_agents: list[str] | None = None,
         db: Database | None = None,
+        respect_robots: bool = False,
     ):
         self.base_url = base_url.rstrip("/")
         self.outlet_name = outlet_name
+        self.respect_robots = respect_robots
         self.delay = delay
         self.max_retries = max_retries
         self.timeout = timeout
@@ -45,6 +47,8 @@ class BaseNewsScraper(ABC):
         return random.choice(self.user_agents)
 
     def _check_robots(self, url: str) -> bool:
+        if not self.respect_robots:
+            return True
         if self._robot_parser is None:
             self._robot_parser = RobotFileParser()
             try:

@@ -76,19 +76,22 @@ class PolitifactScraper(BaseScraper):
             )
             claim_text = claim_el.get_text(strip=True) if claim_el else ""
 
-            # Extract rating from the meter image alt text or rating class
+            # Extract rating from the ruling meter image
+            # The article's own rating is in img[src*="rulings/"] or img[src*="meter-"][alt]
             original_rating = ""
-            meter_el = soup.select_one(
-                ".m-statement__meter img, .c-image--meter img, .o-stage__meter img"
-            )
-            if meter_el:
-                original_rating = (meter_el.get("alt") or "").strip().lower()
-
-            # Fallback: look for rating in class names or text
+            # First: look for the ruling image in the article header area
+            for img in soup.select('img[src*="rulings/"], img[src*="ruling"]'):
+                alt = (img.get("alt") or "").strip().lower()
+                if alt and alt in RATING_MAP:
+                    original_rating = alt
+                    break
+            # Fallback: first meter image with a valid rating alt
             if not original_rating:
-                rating_el = soup.select_one("[class*='truth-o-meter'], .m-result__rating")
-                if rating_el:
-                    original_rating = rating_el.get_text(strip=True).lower()
+                for img in soup.select('img[src*="meter-"]'):
+                    alt = (img.get("alt") or "").strip().lower()
+                    if alt and alt in RATING_MAP:
+                        original_rating = alt
+                        break
 
             # Extract article body
             body_el = soup.select_one(

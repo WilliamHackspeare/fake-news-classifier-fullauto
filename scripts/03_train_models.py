@@ -40,8 +40,8 @@ def main():
 
     # Load data
     logger.info("Loading data splits...")
-    train = pd.read_parquet(data_dir / "train.parquet")
-    val = pd.read_parquet(data_dir / "val.parquet")
+    train = pd.read_csv(data_dir / "train.csv")
+    val = pd.read_csv(data_dir / "val.csv")
 
     texts_train = train["text"].tolist()
     labels_train = train[args.label_col].tolist()
